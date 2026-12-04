@@ -56,7 +56,7 @@ jobs:
     - name: CMake tests Mac OS
       shell: bash
       run: |
-        ctest -S .ci.cmake -DCTEST_UPDATE_VERSION_ONLY=ON -V -E noexcept
+        ctest -S .ci.cmake -DCTEST_UPDATE_VERSION_ONLY=ON --output-on-failure -V -E noexcept
         lipo -verify_arch x86_64 prebuilt/bin/quickcpplib_hl--ringbuffer_log
       
 #    - name: Upload Prebuilt Binaries

@@ -31,6 +31,7 @@ Distributed under the Boost Software License, Version 1.0.
 #ifdef _WIN32
 #include "../include/quickcpplib/execinfo_win64.h"
 #else
+#include <csignal>
 #include <dlfcn.h>
 #include <execinfo.h>
 #include <fcntl.h>
@@ -467,7 +468,11 @@ BOOST_AUTO_TEST_CASE(signal_guard / works / recursive, "Tests that signal_guard 
   [](QUICKCPPLIB_NAMESPACE::signal_guard::raised_signal_info * /*unused*/) -> bool {
     // Exercise recursive signal delivery, not the processor's FP trap mask.
     print("During handle of segfault, causing floating point error\n");
+#ifdef _WIN32
     QUICKCPPLIB_NAMESPACE::signal_guard::thrd_raise_signal(QUICKCPPLIB_NAMESPACE::signal_guard::signalc::floating_point_error);
+#else
+    std::raise(SIGFPE);
+#endif
     abort();
   },
   false);
