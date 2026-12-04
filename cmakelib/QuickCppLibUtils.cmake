@@ -466,7 +466,7 @@ macro(CONFIGURE_CTEST_SCRIPT_FOR_CDASH projectname bindir)
   endif()
   set(CTEST_BUILD_NAME "${CMAKE_SYSTEM}-${CMAKE_SYSTEM_PROCESSOR}")
 
-  find_program(CTEST_PYTHON_COMMAND NAMES python)
+  find_program(CTEST_PYTHON_COMMAND NAMES python3 python)
 endmacro()
 
 function(merge_junit_results_into_ctest_xml)

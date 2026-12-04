@@ -35,23 +35,29 @@ jobs:
       
     - name: Upload Test Results
       if: always()
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v4
       with:
         name: Linux ${{ matrix.compiler }} test results
         path: prebuilt/merged_junit_results.xml
 
   MacOS:
-    name: Mac OS 10.15
-    runs-on: macos-10.15
+    name: macOS x86_64
+    runs-on: xcode-27
     env:
       NAME: MacOS
+      CMAKE_OSX_ARCHITECTURES: x86_64
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+      CMAKE_BUILD_TYPE: Release
+      CMAKE_POLICY_VERSION_MINIMUM: '3.5'
           
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
 
     - name: CMake tests Mac OS
       shell: bash
-      run: ctest -S .ci.cmake -V -E noexcept
+      run: |
+        ctest -S .ci.cmake -DCTEST_UPDATE_VERSION_ONLY=ON -V -E noexcept
+        lipo -verify_arch x86_64 prebuilt/bin/quickcpplib_hl--ringbuffer_log
       
 #    - name: Upload Prebuilt Binaries
 #      uses: actions/upload-artifact@v2
@@ -61,7 +67,7 @@ jobs:
       
     - name: Upload Test Results
       if: always()
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v4
       with:
         name: Mac OS test results
         path: prebuilt/merged_junit_results.xml
@@ -87,7 +93,7 @@ jobs:
       
     - name: Upload Test Results
       if: always()
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v4
       with:
         name: Windows VS2019 test results
         path: prebuilt/merged_junit_results.xml
@@ -103,7 +109,7 @@ jobs:
 
     steps:
       - name: Download Artifacts
-        uses: actions/download-artifact@v2
+        uses: actions/download-artifact@v4
         with:
           path: artifacts
 
@@ -128,6 +134,7 @@ jobs:
           
       - name: Publish Documentation
         uses: JamesIves/github-pages-deploy-action@3.7.1
+        if: github.event_name != 'pull_request'
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BRANCH: gh-pages
