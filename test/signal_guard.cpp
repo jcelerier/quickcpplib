@@ -31,23 +31,18 @@ Distributed under the Boost Software License, Version 1.0.
 #ifdef _WIN32
 #include "../include/quickcpplib/execinfo_win64.h"
 #else
+#include <csignal>
 #include <dlfcn.h>
 #include <execinfo.h>
 #include <fcntl.h>
-#include <fenv.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #if defined(__FreeBSD__) || defined(__APPLE__)
 extern "C" char **environ;
 #endif
-#ifdef __APPLE__
-#include <cfenv>
-#endif
 #endif
 
 #include "../include/quickcpplib/boost/test/unit_test.hpp"
-
-#include <fenv.h>
 
 #include "timing.h"
 
@@ -471,24 +466,13 @@ BOOST_AUTO_TEST_CASE(signal_guard / works / recursive, "Tests that signal_guard 
   auto handler1 = QUICKCPPLIB_NAMESPACE::signal_guard::make_signal_guard_global_decider(
   QUICKCPPLIB_NAMESPACE::signal_guard::signalc_set::segmentation_fault,
   [](QUICKCPPLIB_NAMESPACE::signal_guard::raised_signal_info * /*unused*/) -> bool {
-    // Throw an exception within a noexcept to trigger termination
+    // Exercise recursive signal delivery, not the processor's FP trap mask.
     print("During handle of segfault, causing floating point error\n");
-#ifdef _MSC_VER
-    _controlfp(0, _MCW_EM);
+#ifdef _WIN32
+    QUICKCPPLIB_NAMESPACE::signal_guard::thrd_raise_signal(QUICKCPPLIB_NAMESPACE::signal_guard::signalc::floating_point_error);
 #else
-#ifdef __APPLE__
-    auto feenableexcept = [](int excepts) {
-      excepts = excepts & FE_ALL_EXCEPT;
-      fenv_t fenv;
-      fegetenv(&fenv);
-      fenv.__control &= ~excepts;
-      fenv.__mxcsr &= ~(excepts << 7);
-      fesetenv(&fenv);
-    };
+    std::raise(SIGFPE);
 #endif
-    feenableexcept(FE_DIVBYZERO);
-#endif
-    feraiseexcept(FE_DIVBYZERO);
     abort();
   },
   false);
